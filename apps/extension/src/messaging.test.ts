@@ -4,6 +4,7 @@ import {
   keyCheckSchema,
   MAX_SELECTION_CHARS,
   parseLookupRequest,
+  shortcutsSchema,
 } from "./messaging.ts";
 
 describe("parseLookupRequest", () => {
@@ -91,6 +92,9 @@ describe("isRuntimeMessage", () => {
     for (const action of ["open", "close", "toggle"]) {
       expect(isRuntimeMessage({ type: "settings-drawer", action })).toBe(true);
     }
+    for (const action of ["list", "open"]) {
+      expect(isRuntimeMessage({ type: "shortcuts", action })).toBe(true);
+    }
   });
 
   it("rejects everything else", () => {
@@ -134,5 +138,16 @@ describe("keyCheckSchema", () => {
     expect(keyCheckSchema.parse({ status: "fine", models: [] })).toEqual(
       unreachable,
     );
+  });
+});
+
+describe("shortcutsSchema", () => {
+  it("passes on the shortcuts the background lists", () => {
+    expect(shortcutsSchema.parse(["Alt+Shift+L"])).toEqual(["Alt+Shift+L"]);
+  });
+
+  it("reads no answer, or anything else, as none", () => {
+    expect(shortcutsSchema.parse(undefined)).toEqual([]);
+    expect(shortcutsSchema.parse([1, 2])).toEqual([]);
   });
 });

@@ -21,6 +21,10 @@ import { createPageSwitch } from "../src/page-translation/switch.ts";
 import { createResponseCache } from "../src/response-cache.ts";
 import { createSettingsDrawer } from "../src/settings-drawer.ts";
 import {
+  answerShortcutsRequest,
+  type ShortcutsDeps,
+} from "../src/shortcuts.ts";
+import {
   loadEngineKey,
   loadPageTranslationOptions,
   loadSettings,
@@ -44,6 +48,11 @@ const DEFAULT_QUOTA_BYTES = 10 * 1024 * 1024;
 
 /** Where the build puts the script of `entrypoints/content`. */
 const CONTENT_SCRIPT = "/content-scripts/content.js";
+
+/** Firefox has no page to link to, but opens its own shortcut settings. */
+interface FirefoxCommands {
+  openShortcutSettings?: () => Promise<void>;
+}
 
 function baseURL(provider: ProviderId): string | undefined {
   if (!E2E_BASE_URL) return undefined;
@@ -106,6 +115,14 @@ export default defineBackground(() => {
     openOptionsPage: () => browser.runtime.openOptionsPage(),
   });
 
+  const commands = browser.commands as typeof browser.commands &
+    FirefoxCommands;
+  const shortcuts: ShortcutsDeps = {
+    getAll: () => commands.getAll(),
+    openShortcutSettings: commands.openShortcutSettings?.bind(commands),
+    openTab: (url) => browser.tabs.create({ url }),
+  };
+
   const pageSwitch = createPageSwitch({
     sendToTopFrame: (tabId, message) =>
       browser.tabs.sendMessage(tabId, message, { frameId: 0 }),
@@ -156,6 +173,14 @@ export default defineBackground(() => {
           sendResponse,
         );
         // Keeps the channel open until the cache has been read.
+        return true;
+      case "shortcuts":
+        // A web page has no use for them, nor for opening a tab.
+        if (!fromOwnPage) return;
+        void answerShortcutsRequest(message.action, shortcuts).then(
+          sendResponse,
+        );
+        // Keeps the channel open until the commands have been read.
         return true;
     }
   });
