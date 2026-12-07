@@ -32,6 +32,21 @@ const SOURCE_URL = "https://github.com/minkyu97/Lingo";
 /** Where Chrome lets the user change an extension's shortcuts. */
 const SHORTCUTS_URL = "chrome://extensions/shortcuts";
 
+/** Firefox has no page to link to, but opens its own shortcut settings. */
+interface FirefoxCommands {
+  openShortcutSettings?: () => Promise<void>;
+}
+
+function openShortcutSettings(): void {
+  const commands = browser.commands as typeof browser.commands &
+    FirefoxCommands;
+  if (commands.openShortcutSettings) {
+    void commands.openShortcutSettings();
+    return;
+  }
+  void browser.tabs.create({ url: SHORTCUTS_URL });
+}
+
 export interface SettingsAppProps {
   /** Given where the settings can be closed, such as the in-page panel. */
   onClose?: () => void;
@@ -142,7 +157,7 @@ export function SettingsApp({ onClose, inPage = false }: SettingsAppProps) {
       onCheckKey={requestKeyCheck}
       onEngineSave={storeEngine}
       onEngineRemove={discardEngine}
-      onOpenShortcuts={() => void browser.tabs.create({ url: SHORTCUTS_URL })}
+      onOpenShortcuts={openShortcutSettings}
       cache={{
         usage: cacheUsage,
         onRefresh: () => void requestCacheUsage("usage").then(setCacheUsage),

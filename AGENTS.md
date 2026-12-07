@@ -6,7 +6,7 @@ Conventions for coding agents and human contributors working in this repository.
 
 Lingo is an LLM-based, all-in-one translation app. It is free and open source, and users bring their own LLM API key. It has three surfaces:
 
-- a browser extension (Chrome, Safari on iOS)
+- a browser extension (Chrome, Firefox, Safari on iOS)
 - a desktop app (macOS, Windows)
 - a mobile app (iOS, iPadOS; Android later)
 
@@ -67,9 +67,9 @@ Run `mise install` once to get the pinned Node and pnpm, then `pnpm install`. If
 | `pnpm format`                        | Applies formatting and safe lint fixes                                                                                                                                        |
 | `pnpm typecheck`                     | Type-checks every package                                                                                                                                                     |
 | `pnpm test`                          | Runs the unit tests of every package                                                                                                                                          |
-| `pnpm build`                         | Builds the extension into `apps/extension/.output/chrome-mv3`                                                                                                                 |
+| `pnpm build`                         | Builds the extension for Chrome and Firefox into `apps/extension/.output/chrome-mv3` and `apps/extension/.output/firefox-mv3`                                                 |
 | `pnpm e2e`                           | Builds the extension in end-to-end mode and drives it in Chromium against a fake LLM server. Run `pnpm --filter @lingo/extension exec playwright install chromium` once first |
-| `pnpm --filter @lingo/extension dev` | Rebuilds the extension on change into `.output/chrome-mv3-dev`. Load that folder in `chrome://extensions` with developer mode on                                              |
+| `pnpm --filter @lingo/extension dev` | Rebuilds the extension on change into `.output/chrome-mv3-dev`. Load that folder in `chrome://extensions` with developer mode on. `dev:firefox` does the same in Firefox      |
 | `pnpm smoke`                         | Calls the real provider APIs through the adapters. Needs API keys in `.env.local`, costs a few cents, and is not part of CI                                                   |
 | `pnpm live:page-translation`         | Translates real pages with a real model in the built extension, and reports how the model did. Needs API keys in `.env.local`, costs money, and is not part of CI             |
 

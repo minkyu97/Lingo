@@ -14,11 +14,11 @@ An LLM-based, all-in-one translation app for the browser, the desktop, and mobil
 
 ## Surfaces
 
-| Surface           | Platforms                   | Features                                                                                                      |
-| ----------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Browser extension | Chrome, Safari on iOS       | Full-page translation. Translate or define selected text through a shortcut and an in-page floating component |
-| Desktop app       | macOS, Windows              | Translate or define text selected in any app, through a global shortcut and a dedicated floating window       |
-| Mobile app        | iOS, iPadOS (Android later) | Translate or define selected text, with Lingo set as the system default translation app                       |
+| Surface           | Platforms                      | Features                                                                                                      |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Browser extension | Chrome, Firefox, Safari on iOS | Full-page translation. Translate or define selected text through a shortcut and an in-page floating component |
+| Desktop app       | macOS, Windows                 | Translate or define text selected in any app, through a global shortcut and a dedicated floating window       |
+| Mobile app        | iOS, iPadOS (Android later)    | Translate or define selected text, with Lingo set as the system default translation app                       |
 
 ## Stack
 
@@ -32,11 +32,13 @@ All three live in this one repository. The browser extension is built first; the
 
 ## Try the extension
 
-You need [mise](https://mise.jdx.dev) and Chrome 140 or later.
+You need [mise](https://mise.jdx.dev) and Chrome 140 or later, or Firefox 140 or later.
 
 1. Install the toolchain and the dependencies: `mise install`, then `pnpm install`.
 2. Build the extension: `pnpm build`.
-3. Open `chrome://extensions`, turn on developer mode, choose "Load unpacked", and select `apps/extension/.output/chrome-mv3`.
+3. Load the build into your browser:
+   - Chrome: open `chrome://extensions`, turn on developer mode, choose "Load unpacked", and select `apps/extension/.output/chrome-mv3`.
+   - Firefox: open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on…", and select `apps/extension/.output/firefox-mv3/manifest.json`. Firefox removes a temporary add-on when it quits.
 4. The settings open in a tab. Under "Translation engines", add an engine: pick a provider, enter your API key for it, and choose one of the models the key can use. Lingo checks the key with the provider and stores it in your browser. You can add more engines and choose one each for translating, defining, and translating pages.
 5. Select text on any page and press the Lingo button that appears next to it, or press Alt+Shift+L.
 6. To translate a whole page, press the Lingo button in the browser's toolbar and then "Translate", or press Alt+Shift+P. Lingo translates what is on screen and a little beyond it, and goes on as you scroll. "Show original" in the bar at the bottom of the page puts the page back.
