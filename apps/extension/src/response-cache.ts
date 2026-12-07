@@ -6,8 +6,12 @@ export interface CacheArea {
   get(keys: string | string[] | null): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
   remove(keys: string[]): Promise<void>;
-  /** How much the whole area holds, in bytes. */
-  getBytesInUse(keys: null): Promise<number>;
+  /**
+   * How much the whole area holds, in bytes. Firefox has no such method for
+   * `storage.local`, so the cache measures the items itself where it is
+   * missing.
+   */
+  getBytesInUse?(keys: null): Promise<number>;
 }
 
 export interface ResponseCacheOptions {
@@ -54,8 +58,11 @@ async function hash(key: string): Promise<string> {
   ).join("");
 }
 
-const sizeOf = (name: string, entry: Entry) =>
-  new TextEncoder().encode(name + JSON.stringify(entry)).length;
+/** The size of one item, counted the way Chrome counts it. */
+const itemSize = (key: string, value: unknown) =>
+  new TextEncoder().encode(key + JSON.stringify(value)).length;
+
+const sizeOf = (name: string, entry: Entry) => itemSize(name, entry);
 
 /**
  * Keeps answers in a storage area, one item per answer. When the area holds
@@ -73,6 +80,16 @@ export function createResponseCache({
     writing = done.catch(() => {});
     return done;
   };
+
+  /** How much the whole area holds, in bytes. */
+  async function bytesInUse(): Promise<number> {
+    if (area.getBytesInUse) return area.getBytesInUse(null);
+    const all = await area.get(null);
+    return Object.entries(all).reduce(
+      (sum, [key, value]) => sum + itemSize(key, value),
+      0,
+    );
+  }
 
   async function entries(): Promise<[string, Entry][]> {
     const all = await area.get(null);
@@ -129,11 +146,11 @@ export function createResponseCache({
           // The browser's own limit came first, as when the rest of the area
           // takes more room than was left for it. Make room for this answer
           // as if the cache's own limit had been reached, and try once more.
-          const bytes = await area.getBytesInUse(null);
+          const bytes = await bytesInUse();
           await evict(bytes, Math.min(bytes, maxBytes) * KEEP_SHARE - size);
           await area.set({ [name]: entry });
         }
-        const bytes = await area.getBytesInUse(null);
+        const bytes = await bytesInUse();
         if (bytes > maxBytes) await evict(bytes, maxBytes * KEEP_SHARE);
       });
     },
