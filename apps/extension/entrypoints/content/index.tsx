@@ -7,6 +7,9 @@ import { PageTranslationBar } from "./PageTranslationBar.tsx";
 import { setUpPageTranslation } from "./page-translation.ts";
 import { SettingsDrawer } from "./SettingsDrawer.tsx";
 
+/** The element that holds everything this script draws in the page. */
+const UI_NAME = "lingo-ui";
+
 export default defineContentScript({
   matches: ["<all_urls>"],
   // A selection can be inside an iframe, and each frame only sees its own.
@@ -23,7 +26,7 @@ export default defineContentScript({
     ctx.onInvalidated(() => pageControl.dispose());
 
     const ui = await createShadowRootUi(ctx, {
-      name: "lingo-ui",
+      name: UI_NAME,
       position: "inline",
       anchor: "body",
       onMount(container, _shadow, host) {
@@ -48,6 +51,11 @@ export default defineContentScript({
         root?.unmount();
       },
     });
+    // A copy of this script from before the extension was reloaded or
+    // updated takes its UI off the page when this one starts, in Chrome.
+    // Firefox stops that copy first, so whatever it drew, such as an open
+    // drawer, would stay for good. This copy takes its place.
+    for (const stale of document.querySelectorAll(UI_NAME)) stale.remove();
     ui.mount();
   },
 });

@@ -343,6 +343,7 @@ The same code builds for Firefox with `wxt build -b firefox`, as Manifest V3. WX
 - `storage.local` has no `setAccessLevel`, `QUOTA_BYTES`, or `getBytesInUse` in Firefox `[inferred]`. Closing storage is skipped (see [Where keys live](#where-keys-live-and-where-calls-are-made)), the cache keeps to Chrome's 10 MB limit, and it measures the area itself when the browser cannot.
 - The settings link to the shortcut settings through `commands.openShortcutSettings()`, since Firefox has no page like `chrome://extensions/shortcuts` to open.
 - An extension page inside a web page, such as the settings drawer, gets only part of the extension API in Firefox: `runtime`, `storage`, `i18n`, and a few more, but no `commands` and no `tabs` ([bug 1443253](https://bugzilla.mozilla.org/show_bug.cgi?id=1443253); Firefox 161 checked by hand). So the settings ask the background for the shortcuts and to open the shortcut settings (`src/shortcuts.ts`), as they already do for key checks and the cache.
+- When the add-on is reloaded or updated, the content script that is cut off leaves its UI on the page in Firefox (Firefox 161 checked by hand), where in Chrome it takes it off as the new copy starts. So a new copy of the script removes what an old one left, such as an open drawer.
 - Firefox asks for host permissions, including the content script's `<all_urls>`, at install, and the user can withdraw them in the add-ons manager. Without them the selection button and page translation do not run on a page `[inferred]`.
 
 How a lookup flows:
