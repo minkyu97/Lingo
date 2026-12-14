@@ -21,6 +21,10 @@ import { createPageSwitch } from "../src/page-translation/switch.ts";
 import { createResponseCache } from "../src/response-cache.ts";
 import { createSettingsDrawer } from "../src/settings-drawer.ts";
 import {
+  answerShortcutsRequest,
+  type ShortcutsDeps,
+} from "../src/shortcuts.ts";
+import {
   loadEngineKey,
   loadPageTranslationOptions,
   loadSettings,
@@ -36,8 +40,19 @@ const E2E_BASE_URL: string | undefined = import.meta.env.WXT_E2E_LLM_BASE_URL;
 /** How much of the storage is kept free of cached answers, in bytes. */
 const CACHE_RESERVE_BYTES = 1024 * 1024;
 
+/**
+ * Chrome's limit for `storage.local`. Firefox sets no limit and has no
+ * `QUOTA_BYTES`, so the cache keeps to the same size there.
+ */
+const DEFAULT_QUOTA_BYTES = 10 * 1024 * 1024;
+
 /** Where the build puts the script of `entrypoints/content`. */
 const CONTENT_SCRIPT = "/content-scripts/content.js";
+
+/** Firefox has no page to link to, but opens its own shortcut settings. */
+interface FirefoxCommands {
+  openShortcutSettings?: () => Promise<void>;
+}
 
 function baseURL(provider: ProviderId): string | undefined {
   if (!E2E_BASE_URL) return undefined;
@@ -50,7 +65,9 @@ export default defineBackground(() => {
 
   // Answers are kept in the same storage as the settings, which is closed
   // to content scripts. Some of its room is left for everything else.
-  const maxCacheBytes = browser.storage.local.QUOTA_BYTES - CACHE_RESERVE_BYTES;
+  const quotaBytes: number | undefined = browser.storage.local.QUOTA_BYTES;
+  const maxCacheBytes =
+    (quotaBytes ?? DEFAULT_QUOTA_BYTES) - CACHE_RESERVE_BYTES;
   const cache = createResponseCache({
     area: browser.storage.local,
     maxBytes: maxCacheBytes,
@@ -97,6 +114,14 @@ export default defineBackground(() => {
       }),
     openOptionsPage: () => browser.runtime.openOptionsPage(),
   });
+
+  const commands = browser.commands as typeof browser.commands &
+    FirefoxCommands;
+  const shortcuts: ShortcutsDeps = {
+    getAll: () => commands.getAll(),
+    openShortcutSettings: commands.openShortcutSettings?.bind(commands),
+    openTab: (url) => browser.tabs.create({ url }),
+  };
 
   const pageSwitch = createPageSwitch({
     sendToTopFrame: (tabId, message) =>
@@ -148,6 +173,14 @@ export default defineBackground(() => {
           sendResponse,
         );
         // Keeps the channel open until the cache has been read.
+        return true;
+      case "shortcuts":
+        // A web page has no use for them, nor for opening a tab.
+        if (!fromOwnPage) return;
+        void answerShortcutsRequest(message.action, shortcuts).then(
+          sendResponse,
+        );
+        // Keeps the channel open until the commands have been read.
         return true;
     }
   });

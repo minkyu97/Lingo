@@ -81,6 +81,26 @@ describe("createResponseCache", () => {
     expect(await cache.get("f")).toBe(answer);
   });
 
+  it("measures the area itself where the browser cannot, as in Firefox", async () => {
+    const { area, bytes, items } = memoryArea();
+    items.set("settings", { targetLanguage: "ko" });
+    const { getBytesInUse: _missing, ...firefoxArea } = area;
+    const cache = createResponseCache({
+      area: firefoxArea,
+      maxBytes: 1000,
+      now: ticking(),
+    });
+    const answer = "x".repeat(150);
+    for (const key of ["a", "b", "c", "d", "e", "f"]) {
+      await cache.set(key, answer);
+    }
+
+    expect(bytes()).toBeLessThanOrEqual(1000);
+    expect(await cache.get("a")).toBeUndefined();
+    expect(await cache.get("f")).toBe(answer);
+    expect(items.has("settings")).toBe(true);
+  });
+
   it("leaves what else is in the area alone", async () => {
     const { area, items } = memoryArea();
     items.set("settings", { targetLanguage: "ko" });

@@ -12,13 +12,12 @@ import { requestCacheUsage } from "../cache-usage.ts";
 import { requestKeyCheck } from "../key-check.ts";
 import {
   isRuntimeMessage,
-  LOOKUP_COMMAND,
   type PageSwitchAction,
   type PageSwitchAnswer,
   pageSwitchAnswerSchema,
   type RuntimeMessage,
 } from "../messaging.ts";
-import { PAGE_TRANSLATION_COMMAND } from "../page-translation/protocol.ts";
+import { requestShortcuts } from "../shortcuts.ts";
 import {
   type EngineKeys,
   loadEngineKeys,
@@ -28,9 +27,6 @@ import {
 } from "../stores.ts";
 
 const SOURCE_URL = "https://github.com/minkyu97/Lingo";
-
-/** Where Chrome lets the user change an extension's shortcuts. */
-const SHORTCUTS_URL = "chrome://extensions/shortcuts";
 
 export interface SettingsAppProps {
   /** Given where the settings can be closed, such as the in-page panel. */
@@ -98,13 +94,7 @@ export function SettingsApp({ onClose, inPage = false }: SettingsAppProps) {
       setEngineKeys(await loadEngineKeys());
       setSettings(loaded);
     });
-    void browser.commands.getAll().then((commands) => {
-      // Lookup first, then page translation, leaving out what is not set.
-      const set = [LOOKUP_COMMAND, PAGE_TRANSLATION_COMMAND]
-        .map((name) => commands.find((command) => command.name === name))
-        .flatMap((command) => command?.shortcut || []);
-      setShortcuts(set);
-    });
+    void requestShortcuts("list").then(setShortcuts);
   }, []);
 
   if (!settings) return null;
@@ -142,7 +132,7 @@ export function SettingsApp({ onClose, inPage = false }: SettingsAppProps) {
       onCheckKey={requestKeyCheck}
       onEngineSave={storeEngine}
       onEngineRemove={discardEngine}
-      onOpenShortcuts={() => void browser.tabs.create({ url: SHORTCUTS_URL })}
+      onOpenShortcuts={() => void requestShortcuts("open")}
       cache={{
         usage: cacheUsage,
         onRefresh: () => void requestCacheUsage("usage").then(setCacheUsage),

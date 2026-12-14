@@ -135,6 +135,15 @@ const runtimeMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("response-cache"),
     action: z.enum(["usage", "clear"]),
   }),
+  /**
+   * Settings page to background: which keyboard shortcuts are set? With
+   * `open`, the browser's page for changing them is opened first. The answer
+   * is the list of shortcuts.
+   */
+  z.object({
+    type: z.literal("shortcuts"),
+    action: z.enum(["list", "open"]),
+  }),
 ]);
 
 /** One-off messages sent with `runtime.sendMessage` or `tabs.sendMessage`. */
@@ -192,6 +201,17 @@ export type CacheUsage = z.infer<typeof cacheUsageSchema>;
 export type CacheAction = Extract<
   RuntimeMessage,
   { type: "response-cache" }
+>["action"];
+
+/**
+ * The keyboard shortcuts that are set, as the browser writes them. No
+ * answer reads as none.
+ */
+export const shortcutsSchema = z.array(z.string()).catch([]);
+
+export type ShortcutsAction = Extract<
+  RuntimeMessage,
+  { type: "shortcuts" }
 >["action"];
 
 /** What the top frame did with a `settings-drawer` message. */
